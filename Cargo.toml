@@ -13,5 +13,5 @@ path = "src/lib.rs"
 
 [dependencies]
 unicode-width = "0.2"
-zellij-tile = "0.45.1"
-zellij-utils = "0.45.1"
+zellij-tile = "0.46.1"
+zellij-utils = "0.46.1"
