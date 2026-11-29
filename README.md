@@ -12,7 +12,7 @@ Zellij Status Bar Next-Generation offers:
 
 ![This status bar at 80 columns](screenshot.svg)
 
-This is a [Zellij](https://zellij.dev/) plugin and supports Zellij 0.45 or newer.
+This is a [Zellij](https://zellij.dev/) plugin and supports Zellij 0.46 or newer.
 
 ## Try it out
 

@@ -116,6 +116,7 @@ fn mode_name(mode: InputMode) -> &'static str {
         InputMode::RenamePane => "rename_pane",
         InputMode::Session => "session",
         InputMode::Tmux => "tmux",
+        InputMode::RenameSession => "rename_session",
         _ => "prompt",
     }
 }
@@ -135,6 +136,7 @@ fn input_mode(name: &str) -> Option<InputMode> {
         "rename_pane" => InputMode::RenamePane,
         "session" => InputMode::Session,
         "tmux" => InputMode::Tmux,
+        "rename_session" => InputMode::RenameSession,
         _ => return None,
     })
 }
@@ -178,6 +180,7 @@ fn run_click(click: Click) {
                     near_current_pane: false,
                     no_focus: false,
                     borderless: None,
+                    border_style: None,
                     tab_id: None,
                 },
                 BTreeMap::new(),
@@ -193,6 +196,7 @@ fn run_click(click: Click) {
                     near_current_pane: false,
                     no_focus: false,
                     borderless: None,
+                    border_style: None,
                     tab_id: None,
                 },
                 BTreeMap::new(),
