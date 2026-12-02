@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.2.0](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.1.1...v1.2.0) (2026-12-02)
+
+
+### Features
+
+* attest the download URL and the latest manifest ([3fa280a](https://github.com/fulldecent/zellij-status-bar-ng/commit/3fa280a4aa258352957824a3358014c9d465978e))
+* paint hover from the theme ribbon ([d27c541](https://github.com/fulldecent/zellij-status-bar-ng/commit/d27c541e7262e090593636f3f5bb446f7d33b0df))
+* paint hover from the theme ribbon ([e14e145](https://github.com/fulldecent/zellij-status-bar-ng/commit/e14e145456551429f79f3b7be8cca937eb012978))
+
+
+### Bug Fixes
+
+* guard draft recovery against the wrong release ([fe6b4a5](https://github.com/fulldecent/zellij-status-bar-ng/commit/fe6b4a5d1b431f4923f946388f0140e16c33d34e))
+* make the latest reference a valid resource descriptor ([207d351](https://github.com/fulldecent/zellij-status-bar-ng/commit/207d3517fb692c01364f9e5cdae338a9e3bd4602))
+* page through stored bundles and keep a valid draft ([fc31e83](https://github.com/fulldecent/zellij-status-bar-ng/commit/fc31e8309bdb1145f64eaa41f34fd474473076ef))
+* publish a recovered draft on the verified commit ([f888445](https://github.com/fulldecent/zellij-status-bar-ng/commit/f88844561863c85bf119f11cedfc0bd24a9ac41c))
+* publish a verified draft and delete a broken one ([066cf89](https://github.com/fulldecent/zellij-status-bar-ng/commit/066cf894c812f2bbb4aaab4a4a4b0147dde2fca7))
+* publish the release before storing its attestations ([0433aac](https://github.com/fulldecent/zellij-status-bar-ng/commit/0433aace9ccab4bd12962347a14cde6861ed71f0))
+* recover a draft before its tag exists ([fa37294](https://github.com/fulldecent/zellij-status-bar-ng/commit/fa372946555c59ec442de563d6f40422c2e6a734))
+* require the stored attestation to match the local bundle ([6d9e955](https://github.com/fulldecent/zellij-status-bar-ng/commit/6d9e9550b076b98e5b98dae11090022db8a4477e))
+* resume attestation upload from the published sidecar ([5edb20a](https://github.com/fulldecent/zellij-status-bar-ng/commit/5edb20aa05cdf75e473ed28d6d7601a87eb1132b))
+
 ## [1.1.1](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.1.0...v1.1.1) (2026-11-19)
 
 
