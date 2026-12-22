@@ -12,6 +12,7 @@ struct State {
     multi_pane: bool,
     chrome: Chrome,
     hover_col: Option<usize>,
+    dimmed: bool,
     hits: Vec<Hit>,
 }
 
@@ -24,6 +25,7 @@ impl Default for State {
             multi_pane: false,
             chrome: Chrome::default(),
             hover_col: None,
+            dimmed: false,
             hits: Vec::new(),
         }
     }
@@ -55,6 +57,8 @@ impl ZellijPlugin for State {
             Event::ModeUpdate(info) => {
                 self.mode = info.mode;
                 self.chrome = chrome_from(&info.style);
+                self.dimmed =
+                    info.session_dimmed == Some(true) || info.session_ascended == Some(true);
                 true
             }
             Event::TabUpdate(tabs) => {
@@ -95,6 +99,7 @@ impl ZellijPlugin for State {
             multi_pane: self.multi_pane,
             chrome: self.chrome,
             hover_col: self.hover_col,
+            dimmed: self.dimmed,
         };
         self.hits = render_status_hits(cols, &state);
         print!("{}", render_status_line(cols, &state));

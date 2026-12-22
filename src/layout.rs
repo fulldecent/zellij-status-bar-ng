@@ -437,7 +437,10 @@ fn hovered_click(chunks: &[Chunk], col: usize) -> Option<Click> {
     None
 }
 
-fn paint(chunks: &[Chunk], chrome: &Chrome, hover: Option<usize>) -> String {
+fn paint(chunks: &[Chunk], chrome: &Chrome, hover: Option<usize>, dimmed: bool) -> String {
+    // A nested or ascended session uses unselected styles and ignores hover,
+    // as the stock status bar does.
+    let hover = if dimmed { None } else { hover };
     let active = hover.and_then(|col| hovered_click(chunks, col));
     // A labeled chip reverses the key and the name together. A key with no
     // name still flips from reversed to normal.
@@ -446,7 +449,15 @@ fn paint(chunks: &[Chunk], chrome: &Chrome, hover: Option<usize>) -> String {
     for chunk in chunks {
         out.push_str("\u{1b}[0m");
         let same = chunk.hit.is_some() && chunk.hit == active;
-        let params = if same && labeled {
+        let params = if dimmed {
+            match chunk.style {
+                Style::Plain => format!("22;3;{};{}", chrome.light.fg(), chrome.bar.bg()),
+                Style::Bold | Style::BoldOrange => {
+                    format!("22;3;{};{}", chrome.ctrl.fg(), chrome.bar.bg())
+                }
+                Style::Reverse => format!("22;3;{};{}", chrome.dark.fg(), chrome.light.bg()),
+            }
+        } else if same && labeled {
             format!("22;{};{}", chrome.dark.fg(), chrome.light.bg())
         } else {
             let invert = same;
@@ -497,6 +508,7 @@ fn finish(
     cols: usize,
     chrome: &Chrome,
     hover: Option<usize>,
+    dimmed: bool,
 ) -> (String, Vec<Hit>) {
     let mut chunks = bind_chip_pads(&chunks);
     let gap = cols.saturating_sub(width(&chunks));
@@ -504,7 +516,7 @@ fn finish(
         chunks.push(Chunk::plain(" ".repeat(gap)));
     }
     let hits = hits_of(&chunks);
-    (paint(&chunks, chrome, hover), hits)
+    (paint(&chunks, chrome, hover, dimmed), hits)
 }
 
 #[cfg(test)]
@@ -744,7 +756,7 @@ fn mode_actions(mode: &str) -> Vec<Hint> {
 
 #[cfg(test)]
 fn render_bar(mode: &str, cols: usize, multi_pane: bool) -> String {
-    render_bar_with(mode, cols, multi_pane, &Chrome::default(), None).0
+    render_bar_with(mode, cols, multi_pane, &Chrome::default(), None, false).0
 }
 
 pub fn render_bar_with(
@@ -753,6 +765,7 @@ pub fn render_bar_with(
     multi_pane: bool,
     chrome: &Chrome,
     hover: Option<usize>,
+    dimmed: bool,
 ) -> (String, Vec<Hit>) {
     if cols == 0 {
         return (String::new(), Vec::new());
@@ -774,7 +787,7 @@ pub fn render_bar_with(
                 continue;
             }
             if plain_text(ctrl) == "..." {
-                return finish(ctrl.clone(), cols, chrome, hover);
+                return finish(ctrl.clone(), cols, chrome, hover, dimmed);
             }
             let remain = cols - width(ctrl);
             let alt = alt_options
@@ -782,9 +795,9 @@ pub fn render_bar_with(
                 .find(|option| width(option) <= remain)
                 .cloned()
                 .unwrap_or_default();
-            return finish(place(ctrl.clone(), alt, cols), cols, chrome, hover);
+            return finish(place(ctrl.clone(), alt, cols), cols, chrome, hover, dimmed);
         }
-        return finish(Vec::new(), cols, chrome, hover);
+        return finish(Vec::new(), cols, chrome, hover, dimmed);
     }
 
     if let Some(heading) = mode_heading(mode) {
@@ -808,7 +821,7 @@ pub fn render_bar_with(
             None => options.extend(compact),
         }
         let chosen = first_fit(&options, cols);
-        return finish(chosen, cols, chrome, hover);
+        return finish(chosen, cols, chrome, hover, dimmed);
     }
 
     let mut remain = cols;
@@ -827,7 +840,7 @@ pub fn render_bar_with(
         None
     };
     let Some(sep) = sep else {
-        return finish(Vec::new(), cols, chrome, hover);
+        return finish(Vec::new(), cols, chrome, hover, dimmed);
     };
     remain = remain.saturating_sub(width(&sep));
     let actions = first_fit(&variants(Vec::new(), &mode_actions(mode), true), remain);
@@ -837,7 +850,7 @@ pub fn render_bar_with(
     } else {
         out = Vec::new();
     }
-    finish(out, cols, chrome, hover)
+    finish(out, cols, chrome, hover, dimmed)
 }
 
 #[cfg(test)]
@@ -991,7 +1004,7 @@ mod tests {
 
     #[test]
     fn resize_chip_includes_the_side_spaces() {
-        let hits = render_bar_with("normal", 220, false, &Chrome::default(), None).1;
+        let hits = render_bar_with("normal", 220, false, &Chrome::default(), None, false).1;
         let hit = hits
             .iter()
             .find(|h| h.click == Click::Mode("resize"))
@@ -1013,7 +1026,7 @@ mod tests {
 
     #[test]
     fn arrow_hits_are_one_cell() {
-        let hits = render_bar_with("normal", 220, true, &Chrome::default(), None).1;
+        let hits = render_bar_with("normal", 220, true, &Chrome::default(), None, false).1;
         let arrows: Vec<_> = hits
             .iter()
             .filter(|h| {
@@ -1036,14 +1049,14 @@ mod tests {
             ..Chrome::default()
         };
         let reverse = format!("22;{};{}", chrome.dark.fg(), chrome.light.bg());
-        let (idle, hits) = render_bar_with("normal", 220, false, &chrome, None);
+        let (idle, hits) = render_bar_with("normal", 220, false, &chrome, None, false);
         let resize = hits
             .iter()
             .find(|h| h.click == Click::Mode("resize"))
             .unwrap();
         let idle_cells = cell_sgr(&idle);
         for col in resize.start..resize.end {
-            let hovered = render_bar_with("normal", 220, false, &chrome, Some(col)).0;
+            let hovered = render_bar_with("normal", 220, false, &chrome, Some(col), false).0;
             let cells = cell_sgr(&hovered);
             assert!(
                 cells[resize.start..resize.end]
@@ -1065,7 +1078,8 @@ mod tests {
 
     #[test]
     fn narrow_rename_pane_keeps_the_space_before_esc() {
-        let (line, hits) = render_bar_with("rename_pane", 12, false, &Chrome::default(), None);
+        let (line, hits) =
+            render_bar_with("rename_pane", 12, false, &Chrome::default(), None, false);
         let text = visible(&line);
         let hit = hits
             .iter()
@@ -1108,7 +1122,7 @@ mod tests {
             "rename_tab",
         ] {
             for multi in [false, true] {
-                let (line, hits) = render_bar_with(mode, 240, multi, &chrome, None);
+                let (line, hits) = render_bar_with(mode, 240, multi, &chrome, None, false);
                 let text = visible(&line);
                 assert!(text.chars().count() <= 240, "{mode} {text}");
                 for hit in &hits {
@@ -1138,8 +1152,9 @@ mod tests {
                     .copied()
                     .collect();
                 for hit in labeled {
-                    let cells =
-                        cell_sgr(&render_bar_with(mode, 240, multi, &chrome, Some(hit.start)).0);
+                    let cells = cell_sgr(
+                        &render_bar_with(mode, 240, multi, &chrome, Some(hit.start), false).0,
+                    );
                     assert!(cells[hit.start..hit.end]
                         .iter()
                         .all(|cell| cell == &reverse));
@@ -1170,7 +1185,7 @@ mod tests {
             if !text.contains("^G  ^P  ") || text.contains("Lock") {
                 continue;
             }
-            let (idle, hits) = render_bar_with("normal", cols, false, &chrome, None);
+            let (idle, hits) = render_bar_with("normal", cols, false, &chrome, None, false);
             let lock = hits
                 .iter()
                 .find(|h| h.click == Click::Mode("locked"))
@@ -1184,7 +1199,8 @@ mod tests {
             assert!(text[lock.end..].starts_with("  "), "{text}");
             let normal = format!("22;{};{}", chrome.light.fg(), chrome.dark.bg());
             let plain = format!("22;{};{}", chrome.light.fg(), chrome.bar.bg());
-            let hovered = render_bar_with("normal", cols, false, &chrome, Some(lock.start)).0;
+            let hovered =
+                render_bar_with("normal", cols, false, &chrome, Some(lock.start), false).0;
             let cells = cell_sgr(&hovered);
             assert_eq!(cells[lock.start], normal);
             assert_eq!(cells[lock.start + 1], normal);
@@ -1202,7 +1218,7 @@ mod tests {
     #[test]
     fn ctrl_space_is_the_first_chips_left_side() {
         let text = shown("normal", 220, false);
-        let hits = render_bar_with("normal", 220, false, &Chrome::default(), None).1;
+        let hits = render_bar_with("normal", 220, false, &Chrome::default(), None, false).1;
         let lock = hits
             .iter()
             .find(|h| h.click == Click::Mode("locked"))
@@ -1269,7 +1285,7 @@ mod tests {
 
     #[test]
     fn session_layout_manager_chip_is_clickable() {
-        let hits = render_bar_with("session", 220, false, &Chrome::default(), None).1;
+        let hits = render_bar_with("session", 220, false, &Chrome::default(), None, false).1;
         let hit = hits
             .iter()
             .find(|h| h.click == Click::LayoutManager)
