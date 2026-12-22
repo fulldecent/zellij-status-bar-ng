@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.0](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.2.0...v1.3.0) (2026-12-22)
+
+
+### Features
+
+* dim a nested session ([cc1b9d1](https://github.com/fulldecent/zellij-status-bar-ng/commit/cc1b9d189e630f99bbe37946a6b8016b8e6ed6a4))
+* dim a nested session ([6af4daf](https://github.com/fulldecent/zellij-status-bar-ng/commit/6af4daf83e4ece1a722917f1f6562e095db69a8e))
+
+
+### Bug Fixes
+
+* dim a nested session with unselected italic styles ([240d42f](https://github.com/fulldecent/zellij-status-bar-ng/commit/240d42fa054db9d6fa86fb5122a233b3ea861937))
+* keep nested-session italic after SGR resets ([f128bd0](https://github.com/fulldecent/zellij-status-bar-ng/commit/f128bd0093d1b01e69c622a6b3eda07d7c407f3f))
+
 ## [1.2.0](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.1.1...v1.2.0) (2026-12-02)
 
 
