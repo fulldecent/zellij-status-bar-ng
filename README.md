@@ -9,10 +9,15 @@ Zellij Status Bar Next-Generation offers:
 * GNU nano-style key hints (instead of chevron / powerline pills)
 * Fully responsive across all terminal widths
 * Click-to-activate any shortcut
+* A nested or ascended session dims the row, as the stock status bar does
 
 ![This status bar at 80 columns](screenshot.svg)
 
 This is a [Zellij](https://zellij.dev/) plugin and supports Zellij 0.46 or newer.
+
+## Upstream
+
+This plugin compiles against `zellij-tile` 0.46.1. The stock status bar it follows is Zellij 0.46.1, commit [`af1cb35679f933382fd846325babe1a080508c5c`](https://github.com/zellij-org/zellij/commit/af1cb35679f933382fd846325babe1a080508c5c), at [`default-plugins/bars`](https://github.com/zellij-org/zellij/tree/v0.46.1/default-plugins/bars/src/status_bar). Current released Zellij is 0.46.1. Unreleased `main` is [`d4dbd0aa3d5de689b466cd35e05f78411162cee0`](https://github.com/zellij-org/zellij/commit/d4dbd0aa3d5de689b466cd35e05f78411162cee0).
 
 ## Try it out
 

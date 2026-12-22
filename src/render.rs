@@ -9,6 +9,8 @@ pub struct StatusState {
     pub multi_pane: bool,
     pub chrome: Chrome,
     pub hover_col: Option<usize>,
+    /// Nested or ascended session. The stock bars dim that row.
+    pub dimmed: bool,
 }
 
 impl Default for StatusState {
@@ -18,19 +20,31 @@ impl Default for StatusState {
             multi_pane: false,
             chrome: Chrome::default(),
             hover_col: None,
+            dimmed: false,
         }
     }
 }
 
+fn dim_if_nested(line: String, dimmed: bool) -> String {
+    if dimmed {
+        format!("\u{1b}[3m{line}\u{1b}[23m")
+    } else {
+        line
+    }
+}
+
 pub fn render_status_line(cols: usize, state: &StatusState) -> String {
-    render_bar_with(
-        state.mode,
-        cols,
-        state.multi_pane,
-        &state.chrome,
-        state.hover_col,
+    dim_if_nested(
+        render_bar_with(
+            state.mode,
+            cols,
+            state.multi_pane,
+            &state.chrome,
+            state.hover_col,
+        )
+        .0,
+        state.dimmed,
     )
-    .0
 }
 
 pub fn render_status_hits(cols: usize, state: &StatusState) -> Vec<Hit> {
