@@ -1,6 +1,6 @@
 //! Normal-mode line for Zellij's stock status bar.
 //!
-//! Port of `default-plugins/status-bar` at tag `v0.45.1`
+//! Port of `default-plugins/bars` status bar at tag `v0.46.1`
 //! (`render_common_modifiers`, `long_mode_shortcut`, and the shortened
 //! key ribbon in `one_line_ui.rs`) for `InputMode::Normal`. The upstream
 //! plugin depends on crates from the Zellij workspace.

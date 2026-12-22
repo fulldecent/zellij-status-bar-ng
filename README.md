@@ -267,7 +267,7 @@ The project administrator completes these maintenance tasks each month.
 
 ## Project scope
 
-This status bar is intended to replace the built-in Zellij status bar ([`default-plugins/status-bar` at v0.45.1](https://github.com/zellij-org/zellij/blob/v0.45.1/default-plugins/status-bar/src/main.rs)). In this interest, we limit this project only to the following features which we consider to be the highest priority.
+This status bar is intended to replace the built-in Zellij status bar ([`default-plugins/bars` at v0.46.1](https://github.com/zellij-org/zellij/tree/v0.46.1/default-plugins/bars/src/status_bar)). In this interest, we limit this project only to the following features which we consider to be the highest priority.
 
 * GNU nano display of shortcuts
 * Responsive display that never exceeds the screen
@@ -290,5 +290,5 @@ Out of scope:
 1. Zellij offers another installation method that points your layout configuration to an HTTPS URL. We consider that feature wrong and deprecated.
 1. We speak of the official rustup installation recommendation as ugly. [Reported upstream](https://github.com/rust-lang/rust/issues/163468).
 1. Render snapshots follow [Zellij Plugin Snapshot](https://github.com/fulldecent/zellij-plugin-snapshot) 0.2.2.
-1. The stock comparison renderer follows [Zellij’s `default-plugins/status-bar`](https://github.com/zellij-org/zellij/tree/v0.45.1/default-plugins/status-bar) at tag `v0.45.1` (MIT); only the normal-mode key ribbon behavior is ported.
+1. The stock comparison renderer follows [Zellij’s `default-plugins/bars` status bar](https://github.com/zellij-org/zellij/tree/v0.46.1/default-plugins/bars/src/status_bar) at tag `v0.46.1` (MIT); only the normal-mode key ribbon behavior is ported.
 1. This project is released under the [MIT license](./LICENSE.md).
