@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.3.1...v1.3.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* match mixed-case feat, fix, and perf subjects ([5516a23](https://github.com/fulldecent/zellij-status-bar-ng/commit/5516a23da88c2608803a30406f4d45e1d117b7fe))
+
 ## [1.3.1](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.3.0...v1.3.1) (2026-12-23)
 
 
