@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.3.0...v1.3.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* drop prefix spaces and return to normal from headings ([140770d](https://github.com/fulldecent/zellij-status-bar-ng/commit/140770d6f4152ce40bf90fe8be31563981f2d8f2))
+
 ## [1.3.0](https://github.com/fulldecent/zellij-status-bar-ng/compare/v1.2.0...v1.3.0) (2026-12-22)
 
 
