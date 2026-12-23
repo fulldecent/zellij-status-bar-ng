@@ -171,6 +171,7 @@ fn run_click(click: Click) {
                 switch_to_input_mode(&mode);
             }
         }
+        Click::ReturnToNormal => switch_to_input_mode(&InputMode::Normal),
         Click::Quit => quit_zellij(),
         Click::NewPane => {
             new_pane();

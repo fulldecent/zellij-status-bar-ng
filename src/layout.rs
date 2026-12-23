@@ -15,6 +15,8 @@ enum Style {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Click {
     Mode(&'static str),
+    /// Heading, help title, or compact mode word. Returns the session to normal.
+    ReturnToNormal,
     Quit,
     NewPane,
     NewPaneDown,
@@ -112,6 +114,13 @@ impl Chunk {
             style: Style::BoldOrange,
             text: text.into(),
             hit: None,
+        }
+    }
+    fn orange_hit(text: impl Into<String>, hit: Click) -> Self {
+        Self {
+            style: Style::BoldOrange,
+            text: text.into(),
+            hit: Some(hit),
         }
     }
     fn rev(text: impl Into<String>) -> Self {
@@ -219,6 +228,16 @@ fn keys(
     }
 }
 
+/// Prefix atoms are `Ctrl +` and `Alt +`. The space after `+` is a separate
+/// cell: a labeled button's left pad, or margin before a key with no name.
+fn row_with_prefix(prefix: &[Chunk]) -> Vec<Chunk> {
+    let mut row = prefix.to_vec();
+    if !prefix.is_empty() {
+        row.push(Chunk::plain(" "));
+    }
+    row
+}
+
 /// Largest form first. The last entry is the colored ellipsis with no prefix.
 fn variants(prefix: Vec<Chunk>, items: &[Hint], abbreviate: bool) -> Vec<Vec<Chunk>> {
     let mut out: Vec<Vec<Chunk>> = Vec::new();
@@ -233,14 +252,22 @@ fn variants(prefix: Vec<Chunk>, items: &[Hint], abbreviate: bool) -> Vec<Vec<Chu
         }
     };
 
-    let mut full = prefix.clone();
+    let mut full = if items.is_empty() {
+        prefix.clone()
+    } else {
+        row_with_prefix(&prefix)
+    };
     for item in items {
         full.extend(named(item, item.full));
     }
     push(full);
 
     if abbreviate {
-        let mut abbr = prefix.clone();
+        let mut abbr = if items.is_empty() {
+            prefix.clone()
+        } else {
+            row_with_prefix(&prefix)
+        };
         for item in items {
             abbr.extend(named(item, item.abbr));
         }
@@ -249,7 +276,7 @@ fn variants(prefix: Vec<Chunk>, items: &[Hint], abbreviate: bool) -> Vec<Vec<Chu
 
     let n = items.len();
     for dropped in 1..=n {
-        let mut row = prefix.clone();
+        let mut row = row_with_prefix(&prefix);
         for (i, item) in items.iter().enumerate() {
             if i + dropped < n {
                 let label = if abbreviate { item.abbr } else { item.full };
@@ -264,7 +291,7 @@ fn variants(prefix: Vec<Chunk>, items: &[Hint], abbreviate: bool) -> Vec<Vec<Chu
     // Drop keys from the right, but keep an ellipsis so the cut is visible.
     // One column under the all-keys row still shows every key that fits.
     for keep in (1..n).rev() {
-        let mut row = prefix.clone();
+        let mut row = row_with_prefix(&prefix);
         for item in items.iter().take(keep - 1) {
             row.extend(key_only(item));
         }
@@ -377,8 +404,9 @@ fn labeled_chip_at(chunks: &[Chunk], idx: usize) -> Option<Click> {
 /// One space on each side of a labeled chip joins that chip. The first of the
 /// two spaces after the name is its right side. The second is the left side of
 /// the next labeled chip, and stays dead when the next control is not one
-/// (`HJKL`, a key with no name, or the end of the row). A prefix space
-/// immediately before a labeled chip is that chip's left side.
+/// (`HJKL`, a key with no name, or the end of the row). The space after
+/// `Ctrl +`, `Alt +`, or a help title is that chip's left side when a labeled
+/// button follows.
 fn bind_chip_pads(chunks: &[Chunk]) -> Vec<Chunk> {
     let mut spaced = Vec::with_capacity(chunks.len());
     let mut i = 0;
@@ -541,7 +569,7 @@ fn visible(rendered: &str) -> String {
 }
 
 fn ctrl_prefix() -> Vec<Chunk> {
-    vec![Chunk::bold(" Ctrl + ")]
+    vec![Chunk::plain(" "), Chunk::bold("Ctrl +")]
 }
 
 /// Context word for an active input mode. Shown at the far left, before `Ctrl +`.
@@ -559,7 +587,23 @@ fn mode_heading(mode: &str) -> Option<&'static str> {
 }
 
 fn alt_prefix() -> Vec<Chunk> {
-    vec![Chunk::orange("Alt + ")]
+    vec![Chunk::orange("Alt +")]
+}
+
+fn heading_prefix(heading: &'static str) -> Vec<Chunk> {
+    vec![
+        Chunk::orange_hit(heading, Click::ReturnToNormal),
+        Chunk::plain(" "),
+        Chunk::bold("Ctrl +"),
+    ]
+}
+
+fn help_title_sep(title: &'static str) -> Vec<Chunk> {
+    vec![
+        Chunk::plain(" "),
+        Chunk::orange_hit(title, Click::ReturnToNormal),
+        Chunk::plain("  "),
+    ]
 }
 
 const FOCUS_HJKL: [Click; 4] = [
@@ -801,17 +845,17 @@ pub fn render_bar_with(
     }
 
     if let Some(heading) = mode_heading(mode) {
-        let prefix = vec![Chunk::orange(heading), Chunk::bold(" Ctrl + ")];
+        let prefix = heading_prefix(heading);
         let actions = mode_actions(mode);
         let mut options = variants(prefix.clone(), &actions, true);
         let mut compact = Vec::new();
         if let Some(first) = actions.first() {
-            let mut row = prefix.clone();
+            let mut row = row_with_prefix(&prefix);
             row.extend(token_chunks(first));
             compact.push(row);
         }
         compact.push(prefix);
-        compact.push(vec![Chunk::orange(heading)]);
+        compact.push(vec![Chunk::orange_hit(heading, Click::ReturnToNormal)]);
         match options.iter().position(|row| plain_text(row) == "...") {
             Some(i) => {
                 for row in compact.into_iter().rev() {
@@ -828,7 +872,7 @@ pub fn render_bar_with(
     let sep = if let Some(title) = help_title(mode) {
         let text = format!(" {title}  ");
         if text.chars().count() <= remain {
-            Some(vec![Chunk::orange(text)])
+            Some(help_title_sep(title))
         } else if remain >= 2 {
             Some(vec![Chunk::plain("  ")])
         } else {
@@ -920,7 +964,7 @@ mod tests {
     #[test]
     fn prefixes_are_bold_and_names_are_title_case() {
         let raw = render_bar("normal", 220, false);
-        assert!(raw.contains("\u{1b}[1;38;5;255;48;5;16m Ctrl +"));
+        assert!(raw.contains("\u{1b}[1;38;5;255;48;5;16mCtrl +"));
         assert!(raw.contains("\u{1b}[22;38;5;166;48;5;16mAlt +"));
         assert!(raw.contains("\u{1b}[22;38;5;16;48;5;245m^G"));
         assert!(raw.contains("\u{1b}[22;38;5;245;48;5;16m Lock"));
@@ -1126,6 +1170,9 @@ mod tests {
                 let text = visible(&line);
                 assert!(text.chars().count() <= 240, "{mode} {text}");
                 for hit in &hits {
+                    if hit.click == Click::ReturnToNormal {
+                        continue;
+                    }
                     let body: String = text
                         .chars()
                         .skip(hit.start)
@@ -1144,10 +1191,12 @@ mod tests {
                 let labeled: Vec<_> = hits
                     .iter()
                     .filter(|hit| {
-                        text.chars()
-                            .skip(hit.start)
-                            .take(hit.end - hit.start)
-                            .any(|ch| ch == ' ')
+                        hit.click != Click::ReturnToNormal
+                            && text
+                                .chars()
+                                .skip(hit.start)
+                                .take(hit.end - hit.start)
+                                .any(|ch| ch == ' ')
                     })
                     .copied()
                     .collect();
@@ -1254,7 +1303,7 @@ mod tests {
                 "{mode} heading should be orange: {raw}"
             );
             assert!(
-                raw.contains("\u{1b}[1;38;5;255;48;5;16m Ctrl +"),
+                raw.contains("\u{1b}[1;38;5;255;48;5;16mCtrl +"),
                 "{mode} should keep a bold Ctrl + after the heading"
             );
         }
@@ -1343,6 +1392,110 @@ mod tests {
         assert!(
             locked_10.starts_with("..."),
             "locked at 10 should stay on the ellipsis: {locked_10}"
+        );
+    }
+
+    fn hit_slice(text: &str, hit: &Hit) -> String {
+        text.chars()
+            .skip(hit.start)
+            .take(hit.end - hit.start)
+            .collect()
+    }
+
+    #[test]
+    fn prefix_atom_does_not_own_the_space_after_plus() {
+        let (line, hits) = render_bar_with("normal", 220, false, &Chrome::default(), None, false);
+        let text = visible(&line);
+        let lock = hits
+            .iter()
+            .find(|hit| hit.click == Click::Mode("locked"))
+            .expect("lock");
+        assert_eq!(hit_slice(&text, lock), " ^G Lock ");
+        assert!(text[..lock.start].ends_with("Ctrl +"), "{text}");
+        assert!(
+            !hits.iter().any(|hit| hit.click == Click::ReturnToNormal),
+            "normal mode has no heading click: {text}"
+        );
+
+        let raw = render_bar("normal", 220, false);
+        assert!(
+            raw.contains("\u{1b}[22;38;5;245;48;5;16m "),
+            "the margin before Ctrl + paints with the bar: {raw}"
+        );
+        assert!(raw.contains("\u{1b}[1;38;5;255;48;5;16mCtrl +"));
+        assert!(!raw.contains("\u{1b}[1;38;5;255;48;5;16mCtrl + "));
+    }
+
+    #[test]
+    fn key_only_space_after_prefix_is_margin() {
+        let chrome = Chrome {
+            bar: Ink::Bit(232),
+            ..Chrome::default()
+        };
+        let mut found = false;
+        for cols in 20..80 {
+            let text = shown("normal", cols, false);
+            if !text.contains("^G  ^P") || text.contains("Lock") {
+                continue;
+            }
+            let (idle, hits) = render_bar_with("normal", cols, false, &chrome, None, false);
+            let lock = hits
+                .iter()
+                .find(|hit| hit.click == Click::Mode("locked"))
+                .expect("lock key");
+            assert_eq!(hit_slice(&text, lock), "^G", "{text}");
+            let plus = text.find("Ctrl +").expect("Ctrl +") + "Ctrl +".len();
+            assert_eq!(text.chars().nth(plus), Some(' '), "{text}");
+            assert_eq!(lock.start, plus + 1, "{text}");
+            let plain = format!("22;{};{}", chrome.light.fg(), chrome.bar.bg());
+            let cells = cell_sgr(&idle);
+            assert_eq!(cells[plus], plain, "space after Ctrl + is margin: {text}");
+            let hovered = render_bar_with("normal", cols, false, &chrome, Some(plus), false).0;
+            assert_eq!(
+                cell_sgr(&hovered)[plus],
+                plain,
+                "margin after Ctrl + does not light up"
+            );
+            found = true;
+            break;
+        }
+        assert!(found, "no key-only row");
+    }
+
+    #[test]
+    fn heading_and_help_title_return_to_normal() {
+        let pane = render_bar_with("pane", 220, false, &Chrome::default(), None, false).1;
+        let heading = pane
+            .iter()
+            .find(|hit| hit.click == Click::ReturnToNormal)
+            .expect("pane heading");
+        let pane_text = shown("pane", 220, false);
+        assert_eq!(hit_slice(&pane_text, heading), "Pane");
+
+        let locked = render_bar_with("locked", 220, false, &Chrome::default(), None, false).1;
+        assert!(
+            locked.iter().all(|hit| hit.click != Click::ReturnToNormal),
+            "locked status bar has no heading"
+        );
+        assert!(locked.iter().any(|hit| hit.click == Click::Mode("normal")));
+
+        let rename = render_bar_with("rename_pane", 80, false, &Chrome::default(), None, false).1;
+        let title = rename
+            .iter()
+            .find(|hit| hit.click == Click::ReturnToNormal)
+            .expect("renaming pane");
+        let rename_text = shown("rename_pane", 80, false);
+        assert_eq!(hit_slice(&rename_text, title), "Renaming Pane");
+        assert!(rename_text.starts_with(" Renaming Pane"), "{rename_text}");
+
+        let search = render_bar_with("search", 80, false, &Chrome::default(), None, false).1;
+        let searching = search
+            .iter()
+            .find(|hit| hit.click == Click::ReturnToNormal)
+            .expect("searching");
+        assert_eq!(
+            hit_slice(&shown("search", 80, false), searching),
+            "Searching"
         );
     }
 }
